@@ -38,6 +38,7 @@
     "required": "Feltet må fylles ut",
     "email": "Skriv inn en gyldig e-postadresse",
     "tooLong": "Teksten er for lang",
+    "maxLength": "Bruk {max} eller færre tegn",
     "password": "Minst 8 tegn, med en stor og en liten bokstav fra A til Z og et tall fra 0 til 9"
   },
   "auth": {
@@ -216,6 +217,8 @@
     "brandingSave": "Lagre logo og ikon",
     "brandingSaved": "Logo og ikon er lagret",
     "brandingSaveFailed": "Kunne ikke lagre logo og ikon",
+    "brandingInvalidImage": "Ugyldig filformat. Last opp en bildefil.",
+    "brandingImageTooLarge": "Filen er for stor. Last opp en fil på 2 MB eller mindre.",
     "contactRecipient": "Mottaker for henvendelser",
     "contactRecipientHint": "E-post fra systemet sendes hit.",
     "companyName": "Firmanavn",
