@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.8](https://github.com/sondresjolyst/pyttogpanne-app/compare/v1.1.7...v1.1.8) (2026-11-30)
+
+
+### Dependencies
+
+* **docker:** update node from e6bedef to abe7e5a ([2f13e5a](https://github.com/sondresjolyst/pyttogpanne-app/commit/2f13e5a5a95bb27af1c36f604e9c83d126d527e0))
+
 ## [1.1.7](https://github.com/sondresjolyst/pyttogpanne-app/compare/v1.1.6...v1.1.7) (2026-11-22)
 
 
