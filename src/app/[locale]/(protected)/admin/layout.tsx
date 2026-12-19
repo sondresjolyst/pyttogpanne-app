@@ -15,6 +15,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         { href: localeHref(locale, '/admin/categories'), label: dict.admin.categories },
         { href: localeHref(locale, '/admin/gear'), label: dict.admin.gear },
         { href: localeHref(locale, '/admin/legal'), label: dict.admin.legal },
+        { href: localeHref(locale, '/admin/about'), label: dict.admin.about },
         { href: localeHref(locale, '/admin/stats'), label: dict.admin.stats },
         { href: localeHref(locale, '/admin/users'), label: dict.admin.users },
         { href: localeHref(locale, '/admin/settings'), label: dict.admin.settings },
