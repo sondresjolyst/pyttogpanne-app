@@ -15,6 +15,7 @@ export interface AboutSection {
 }
 
 export interface AboutPage {
+    intro: string | null;
     sections: AboutSection[];
 }
 
@@ -30,6 +31,7 @@ export interface AboutSectionInput {
 }
 
 export interface AboutInput {
+    intro?: string | null;
     sections: AboutSectionInput[];
 }
 

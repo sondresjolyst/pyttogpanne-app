@@ -25,10 +25,13 @@ interface SectionRow {
 
 const blank = (value: string): string | null => (value.trim() === '' ? null : value.trim());
 
-const toInput = (sections: SectionRow[]): AboutInput => ({
+const MAX_INTRO = 200;
+
+const toInput = (intro: string, sections: SectionRow[]): AboutInput => ({
+    intro: blank(intro),
     sections: sections.map(section => ({
         title: blank(section.title),
-        bodyMarkdown: section.bodyMarkdown.trim() === '' ? null : section.bodyMarkdown,
+        bodyMarkdown: blank(section.bodyMarkdown),
         links: section.links.map(link => ({ label: link.label.trim(), url: link.url.trim() })),
     })),
 });
@@ -40,6 +43,14 @@ const buttonClass = 'rounded-lg border border-gray-300 p-2 text-gray-600 hover:b
 const dangerClass = 'rounded-lg border border-gray-300 p-2 text-gray-600 hover:border-red-400 hover:text-red-600';
 const addClass = 'rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:border-gray-400';
 
+const fromPage = (page: AboutPage, key: () => number): SectionRow[] =>
+    page.sections.map(section => ({
+        key: key(),
+        title: section.title ?? '',
+        bodyMarkdown: section.bodyMarkdown ?? '',
+        links: section.links.map(link => ({ key: key(), label: link.label, url: link.url })),
+    }));
+
 export default function AboutEditor() {
     const { dict } = useDictionary();
     const text = dict.admin.aboutPage;
@@ -47,19 +58,12 @@ export default function AboutEditor() {
     const nextKey = useRef(1);
     const key = () => nextKey.current++;
 
+    const [intro, setIntro] = useState('');
     const [sections, setSections] = useState<SectionRow[] | null>(null);
     const [failed, setFailed] = useState(false);
     const [saving, setSaving] = useState(false);
     const [saved, setSaved] = useState('');
     const [errors, setErrors] = useState<Record<string, string[]>>({});
-
-    const fromPage = (page: AboutPage): SectionRow[] =>
-        page.sections.map(section => ({
-            key: key(),
-            title: section.title ?? '',
-            bodyMarkdown: section.bodyMarkdown ?? '',
-            links: section.links.map(link => ({ key: key(), label: link.label, url: link.url })),
-        }));
 
     useEffect(() => {
         let cancelled = false;
@@ -67,9 +71,10 @@ export default function AboutEditor() {
             .get()
             .then(page => {
                 if (cancelled) return;
-                const rows = fromPage(page);
+                const rows = fromPage(page, key);
+                setIntro(page.intro ?? '');
                 setSections(rows);
-                setSaved(JSON.stringify(toInput(rows)));
+                setSaved(JSON.stringify(toInput(page.intro ?? '', rows)));
             })
             .catch(() => {
                 if (!cancelled) setFailed(true);
@@ -77,10 +82,9 @@ export default function AboutEditor() {
         return () => {
             cancelled = true;
         };
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    const dirty = sections !== null && JSON.stringify(toInput(sections)) !== saved;
+    const dirty = sections !== null && JSON.stringify(toInput(intro, sections)) !== saved;
 
     useEffect(() => {
         if (!dirty) return;
@@ -127,12 +131,25 @@ export default function AboutEditor() {
     };
 
     const onSave = async () => {
+        const missing: Record<string, string[]> = {};
+        sections.forEach((section, i) =>
+            section.links.forEach((link, j) => {
+                if (link.label.trim() === '') missing[`sections[${i}].links[${j}].label`] = [text.required];
+                if (link.url.trim() === '') missing[`sections[${i}].links[${j}].url`] = [text.required];
+            }),
+        );
+        if (Object.keys(missing).length > 0) {
+            setErrors(missing);
+            toast.error(text.required);
+            return;
+        }
         setSaving(true);
         try {
-            const page = await aboutService.save(toInput(sections));
-            const rows = fromPage(page);
+            const page = await aboutService.save(toInput(intro, sections));
+            const rows = fromPage(page, key);
+            setIntro(page.intro ?? '');
             setSections(rows);
-            setSaved(JSON.stringify(toInput(rows)));
+            setSaved(JSON.stringify(toInput(page.intro ?? '', rows)));
             setErrors({});
             toast.success(text.saved);
         } catch (err) {
@@ -149,9 +166,21 @@ export default function AboutEditor() {
         <div className="space-y-6">
             <div>
                 <h2 className="font-bold text-gray-900">{text.heading}</h2>
-                <p className="mt-1 text-sm text-gray-600">{text.intro}</p>
+                <p className="mt-1 text-sm text-gray-600">{text.description}</p>
                 <p className="mt-1 text-sm text-gray-600">{text.alwaysShown}</p>
             </div>
+
+            <TextInput
+                label={text.intro}
+                value={intro}
+                maxLength={MAX_INTRO}
+                error={errorFor('intro')}
+                onChange={e => {
+                    clearError('intro');
+                    setIntro(e.target.value);
+                }}
+            />
+            <p className="-mt-4 text-xs text-gray-500">{text.introHint}</p>
 
             {errorFor('sections') && <p role="alert" className="text-sm text-red-600">{errorFor('sections')}</p>}
             {sections.length === 0 && <p className="text-sm text-gray-500">{text.empty}</p>}

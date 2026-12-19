@@ -20,12 +20,14 @@ vi.mock('@/services/aboutService', () => ({
 vi.mock('sonner', async () => (await import('@sjolystinnovation/app-kit/testing')).toastMock());
 
 const seed = {
+    intro: 'Velkommen',
     sections: [
         { id: 1, title: null, bodyMarkdown: 'Turmat laget i én panne.', links: [{ id: 10, label: '@pyttogpanne', url: 'https://www.instagram.com/pyttogpanne/' }] },
     ],
 };
 
 const twoSections = {
+    intro: null,
     sections: [
         { id: 1, title: 'Først', bodyMarkdown: 'A', links: [{ id: 10, label: 'En', url: 'https://en.no/' }, { id: 11, label: 'To', url: 'https://to.no/' }] },
         { id: 2, title: 'Så', bodyMarkdown: 'B', links: [{ id: 12, label: 'Tre', url: 'https://tre.no/' }] },
@@ -131,6 +133,7 @@ describe('admin about page', () => {
 
         await waitFor(() => expect(save).toHaveBeenCalled());
         expect(save).toHaveBeenCalledWith({
+            intro: 'Velkommen',
             sections: [{ title: null, bodyMarkdown: 'Turmat laget i én panne.', links: [{ label: '@pyttogpanne', url: 'https://www.instagram.com/pyttogpanne/' }] }],
         });
     });
@@ -142,7 +145,7 @@ describe('admin about page', () => {
         await userEvent.click(within(sectionCard(1)).getByRole('button', { name: dict.removeSection }));
         await userEvent.click(saveButton());
 
-        await waitFor(() => expect(save).toHaveBeenCalledWith({ sections: [] }));
+        await waitFor(() => expect(save).toHaveBeenCalledWith({ intro: 'Velkommen', sections: [] }));
     });
 
     it('shows a 400 next to the url field and keeps all edits', async () => {
@@ -212,6 +215,77 @@ describe('admin about page', () => {
         await userEvent.click(saveButton());
 
         await waitFor(() => expect(toastSpies.error).toHaveBeenCalledWith(dict.saveFailed));
+    });
+
+    it('loads the intro and sends it trimmed', async () => {
+        renderPage();
+        const intro = await screen.findByLabelText(dict.intro);
+        expect(intro).toHaveValue('Velkommen');
+        expect(intro).toHaveAttribute('maxlength', '200');
+
+        await userEvent.clear(intro);
+        await userEvent.type(intro, '  Hei der  ');
+        await userEvent.click(saveButton());
+
+        await waitFor(() => expect(save).toHaveBeenCalled());
+        expect(save.mock.calls[0][0].intro).toBe('Hei der');
+    });
+
+    it('sends a blank intro as null', async () => {
+        renderPage();
+        const intro = await screen.findByLabelText(dict.intro);
+
+        await userEvent.clear(intro);
+        await userEvent.type(intro, '   ');
+        await userEvent.click(saveButton());
+
+        await waitFor(() => expect(save).toHaveBeenCalled());
+        expect(save.mock.calls[0][0].intro).toBeNull();
+    });
+
+    it('shows an intro error next to the intro field', async () => {
+        save.mockRejectedValueOnce(
+            await request(
+                () =>
+                    Promise.reject(
+                        Object.assign(new Error('Request failed with status code 400'), {
+                            isAxiosError: true,
+                            response: { status: 400, data: { errors: { Intro: ['Introteksten kan ha maks 200 tegn'] } } },
+                        }),
+                    ),
+                'Failed',
+            ).catch((e: unknown) => e),
+        );
+        renderPage();
+        const intro = await screen.findByLabelText(dict.intro);
+
+        await userEvent.click(saveButton());
+
+        await waitFor(() => expect(intro).toHaveAccessibleDescription('Introteksten kan ha maks 200 tegn'));
+    });
+
+    it('trims the text before sending', async () => {
+        renderPage();
+        const body = await screen.findByDisplayValue('Turmat laget i én panne.');
+
+        await userEvent.type(body, '  ');
+        await userEvent.click(saveButton());
+
+        await waitFor(() => expect(save).toHaveBeenCalled());
+        expect(save.mock.calls[0][0].sections[0].bodyMarkdown).toBe('Turmat laget i én panne.');
+    });
+
+    it('blocks the save while a link row is incomplete', async () => {
+        renderPage();
+        await screen.findByDisplayValue('Turmat laget i én panne.');
+        await userEvent.click(within(sectionCard(1)).getByRole('button', { name: dict.addLink }));
+        await userEvent.click(saveButton());
+
+        const [, label] = within(sectionCard(1)).getAllByLabelText(dict.linkLabel);
+        const [, url] = within(sectionCard(1)).getAllByLabelText(dict.linkUrl);
+        expect(label).toHaveAccessibleDescription(dict.required);
+        expect(url).toHaveAccessibleDescription(dict.required);
+        expect(save).not.toHaveBeenCalled();
     });
 
     it('says that the legal links and the company line are always shown', async () => {
