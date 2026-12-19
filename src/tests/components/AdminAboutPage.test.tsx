@@ -221,7 +221,7 @@ describe('admin about page', () => {
         renderPage();
         const intro = await screen.findByLabelText(dict.intro);
         expect(intro).toHaveValue('Velkommen');
-        expect(intro).toHaveAttribute('maxlength', '200');
+        expect(intro).toHaveAccessibleDescription(dict.introHint);
 
         await userEvent.clear(intro);
         await userEvent.type(intro, '  Hei der  ');
@@ -261,7 +261,7 @@ describe('admin about page', () => {
 
         await userEvent.click(saveButton());
 
-        await waitFor(() => expect(intro).toHaveAccessibleDescription('Introteksten kan ha maks 200 tegn'));
+        await waitFor(() => expect(intro).toHaveAccessibleDescription(expect.stringContaining('Introteksten kan ha maks 200 tegn')));
     });
 
     it('trims the text before sending', async () => {
@@ -286,6 +286,32 @@ describe('admin about page', () => {
         expect(label).toHaveAccessibleDescription(dict.required);
         expect(url).toHaveAccessibleDescription(dict.required);
         expect(save).not.toHaveBeenCalled();
+    });
+
+    it('blocks the save when the intro is over 200 characters', async () => {
+        renderPage();
+        const intro = await screen.findByLabelText(dict.intro);
+
+        await userEvent.clear(intro);
+        await userEvent.click(intro);
+        await userEvent.paste('a'.repeat(201));
+        await userEvent.click(saveButton());
+
+        expect(intro).toHaveAccessibleDescription(expect.stringContaining(dict.introTooLong));
+        expect(save).not.toHaveBeenCalled();
+    });
+
+    it('clears the required message when the link field is filled', async () => {
+        renderPage();
+        await screen.findByDisplayValue('Turmat laget i én panne.');
+        await userEvent.click(within(sectionCard(1)).getByRole('button', { name: dict.addLink }));
+        await userEvent.click(saveButton());
+        const label = within(sectionCard(1)).getAllByLabelText(dict.linkLabel)[1];
+        expect(label).toHaveAccessibleDescription(dict.required);
+
+        await userEvent.type(label, 'Ny');
+
+        expect(label).not.toHaveAccessibleDescription(dict.required);
     });
 
     it('says that the legal links and the company line are always shown', async () => {

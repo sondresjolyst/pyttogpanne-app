@@ -62,6 +62,7 @@
       "intro": "Intro",
       "introHint": "Vises midt under logoen. La feltet stå tomt for å skjule det.",
       "required": "Må fylles ut",
+      "introTooLong": "Introteksten kan ha maks 200 tegn",
       "description": "Seksjonene vises i appen under Om Pyttogpanne, i samme rekkefølge som her.",
       "alwaysShown": "Lenker til vilkår og personvern, merknaden om bruk uten nett og linjen «Drives av Sjølyst Innovation AS» vises alltid under seksjonene.",
       "loadFailed": "Kunne ikke laste om-siden",

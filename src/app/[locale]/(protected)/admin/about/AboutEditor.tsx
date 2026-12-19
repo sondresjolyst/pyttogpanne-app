@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowDownIcon, ArrowUpIcon, TrashIcon } from '@heroicons/react/24/outline';
 import { toast } from '@sjolystinnovation/app-kit/toast';
 import { fieldErrorTexts } from '@sjolystinnovation/app-kit/api';
@@ -56,7 +56,7 @@ export default function AboutEditor() {
     const text = dict.admin.aboutPage;
 
     const nextKey = useRef(1);
-    const key = () => nextKey.current++;
+    const key = useCallback(() => nextKey.current++, []);
 
     const [intro, setIntro] = useState('');
     const [sections, setSections] = useState<SectionRow[] | null>(null);
@@ -82,7 +82,7 @@ export default function AboutEditor() {
         return () => {
             cancelled = true;
         };
-    }, []);
+    }, [key]);
 
     const dirty = sections !== null && JSON.stringify(toInput(intro, sections)) !== saved;
 
@@ -132,6 +132,7 @@ export default function AboutEditor() {
 
     const onSave = async () => {
         const missing: Record<string, string[]> = {};
+        if (intro.trim().length > MAX_INTRO) missing.intro = [text.introTooLong];
         sections.forEach((section, i) =>
             section.links.forEach((link, j) => {
                 if (link.label.trim() === '') missing[`sections[${i}].links[${j}].label`] = [text.required];
@@ -173,14 +174,14 @@ export default function AboutEditor() {
             <TextInput
                 label={text.intro}
                 value={intro}
-                maxLength={MAX_INTRO}
+                aria-describedby="about-intro-hint"
                 error={errorFor('intro')}
                 onChange={e => {
                     clearError('intro');
                     setIntro(e.target.value);
                 }}
             />
-            <p className="-mt-4 text-xs text-gray-500">{text.introHint}</p>
+            <p id="about-intro-hint" className="-mt-4 text-xs text-gray-500">{text.introHint}</p>
 
             {errorFor('sections') && <p role="alert" className="text-sm text-red-600">{errorFor('sections')}</p>}
             {sections.length === 0 && <p className="text-sm text-gray-500">{text.empty}</p>}
