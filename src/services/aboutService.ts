@@ -34,9 +34,9 @@ export interface AboutInput {
 }
 
 const aboutService = {
-    get: () => request(() => axiosInstance.get<AboutPage>('/about'), 'Failed to load the about page'),
+    get: () => request(() => axiosInstance.get<AboutPage>('/about'), 'Kunne ikke laste om-siden'),
 
-    save: (input: AboutInput) => request(() => axiosInstance.put<AboutPage>('/about', input), 'Failed to save the about page'),
+    save: (input: AboutInput) => request(() => axiosInstance.put<AboutPage>('/about', input), 'Kunne ikke lagre om-siden'),
 };
 
 export default aboutService;

@@ -139,7 +139,7 @@ export default function AboutEditor() {
             const fields = Object.fromEntries(Object.entries(fieldErrorTexts(err, {})).map(([field, list]) => [field.toLowerCase(), list]));
             setErrors(fields);
             const first = Object.values(fields)[0]?.[0];
-            toast.error(first ?? (err instanceof Error && err.message ? err.message : text.saveFailed));
+            toast.error(first ?? text.saveFailed);
         } finally {
             setSaving(false);
         }

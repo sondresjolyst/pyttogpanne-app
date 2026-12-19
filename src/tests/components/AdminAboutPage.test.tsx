@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { request } from '@sjolystinnovation/app-kit/api';
-import { resetTestMocks } from '@sjolystinnovation/app-kit/testing';
+import { resetTestMocks, toastSpies } from '@sjolystinnovation/app-kit/testing';
 import AdminAboutPage from '@/app/[locale]/(protected)/admin/about/page';
 import { DictionaryProvider } from '@/i18n/DictionaryProvider';
 import { getDictionary } from '@/i18n/dictionaries';
@@ -202,6 +202,16 @@ describe('admin about page', () => {
         expect(screen.getByRole('button', { name: dict.addSection })).toBeDisabled();
         expect(within(sectionCard(1)).getByRole('button', { name: dict.addLink })).toBeDisabled();
         expect(within(sectionCard(2)).getByRole('button', { name: dict.addLink })).toBeEnabled();
+    });
+
+    it('shows the Norwegian save error when the save fails without field errors', async () => {
+        save.mockRejectedValueOnce(new Error('Failed to save the about page'));
+        renderPage();
+        await screen.findByDisplayValue('Turmat laget i én panne.');
+
+        await userEvent.click(saveButton());
+
+        await waitFor(() => expect(toastSpies.error).toHaveBeenCalledWith(dict.saveFailed));
     });
 
     it('says that the legal links and the company line are always shown', async () => {
