@@ -1,0 +1,168 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { request } from '@sjolystinnovation/app-kit/api';
+import { resetTestMocks } from '@sjolystinnovation/app-kit/testing';
+import AdminAboutPage from '@/app/[locale]/(protected)/admin/about/page';
+import { DictionaryProvider } from '@/i18n/DictionaryProvider';
+import { getDictionary } from '@/i18n/dictionaries';
+
+const dict = getDictionary('no').admin.aboutPage;
+const get = vi.fn();
+const save = vi.fn();
+
+vi.mock('@/services/aboutService', () => ({
+    default: {
+        get: (...args: unknown[]) => get(...args),
+        save: (...args: unknown[]) => save(...args),
+    },
+}));
+vi.mock('sonner', async () => (await import('@sjolystinnovation/app-kit/testing')).toastMock());
+
+const seed = {
+    sections: [
+        { id: 1, title: null, bodyMarkdown: 'Turmat laget i én panne.', links: [{ id: 10, label: '@pyttogpanne', url: 'https://www.instagram.com/pyttogpanne/' }] },
+    ],
+};
+
+const twoSections = {
+    sections: [
+        { id: 1, title: 'Først', bodyMarkdown: 'A', links: [{ id: 10, label: 'En', url: 'https://en.no/' }, { id: 11, label: 'To', url: 'https://to.no/' }] },
+        { id: 2, title: 'Så', bodyMarkdown: 'B', links: [{ id: 12, label: 'Tre', url: 'https://tre.no/' }] },
+    ],
+};
+
+// The Error that the service throws for the API's validation problem.
+const refused = () =>
+    request(
+        () =>
+            Promise.reject(
+                Object.assign(new Error('Request failed with status code 400'), {
+                    isAxiosError: true,
+                    response: { status: 400, data: { errors: { 'Sections[0].Links[0].Url': ['Lenken må starte med https://.'] } } },
+                }),
+            ),
+        'Failed',
+    ).catch((e: unknown) => e);
+
+const renderPage = () =>
+    render(
+        <DictionaryProvider locale="no">
+            <AdminAboutPage />
+        </DictionaryProvider>,
+    );
+
+const sectionCard = (n: number) => screen.getByRole('region', { name: `${dict.section} ${n}` });
+const saveButton = () => screen.getByRole('button', { name: getDictionary('no').common.save });
+
+describe('admin about page', () => {
+    beforeEach(() => {
+        resetTestMocks();
+        get.mockReset().mockResolvedValue(seed);
+        save.mockReset().mockResolvedValue(seed);
+    });
+
+    it('loads and shows the seed section text and link label', async () => {
+        renderPage();
+
+        expect(await screen.findByDisplayValue('Turmat laget i én panne.')).toBeInTheDocument();
+        expect(screen.getByDisplayValue('@pyttogpanne')).toBeInTheDocument();
+        expect(screen.getByDisplayValue('https://www.instagram.com/pyttogpanne/')).toBeInTheDocument();
+    });
+
+    it('adds an empty section and a link row in it', async () => {
+        renderPage();
+        await screen.findByDisplayValue('Turmat laget i én panne.');
+
+        await userEvent.click(screen.getByRole('button', { name: dict.addSection }));
+        const card = sectionCard(2);
+        expect(within(card).getByLabelText(dict.sectionTitle)).toHaveValue('');
+        expect(within(card).queryByLabelText(dict.linkLabel)).not.toBeInTheDocument();
+
+        await userEvent.click(within(card).getByRole('button', { name: dict.addLink }));
+        expect(within(sectionCard(2)).getByLabelText(dict.linkLabel)).toHaveValue('');
+        expect(within(sectionCard(1)).getAllByLabelText(dict.linkLabel)).toHaveLength(1);
+    });
+
+    it('saves sections in the new order after moving a section up', async () => {
+        get.mockResolvedValue(twoSections);
+        renderPage();
+        await screen.findByDisplayValue('Først');
+
+        await userEvent.click(within(sectionCard(2)).getByRole('button', { name: dict.moveSectionUp }));
+        await userEvent.click(saveButton());
+
+        await waitFor(() => expect(save).toHaveBeenCalled());
+        const sent = save.mock.calls[0][0].sections;
+        expect(sent.map((s: { title: string }) => s.title)).toEqual(['Så', 'Først']);
+    });
+
+    it('moves a link inside its own section only', async () => {
+        get.mockResolvedValue(twoSections);
+        renderPage();
+        await screen.findByDisplayValue('Først');
+
+        await userEvent.click(within(sectionCard(1)).getAllByRole('button', { name: dict.moveLinkDown })[0]);
+        await userEvent.click(saveButton());
+
+        await waitFor(() => expect(save).toHaveBeenCalled());
+        const sent = save.mock.calls[0][0].sections;
+        expect(sent[0].links.map((l: { label: string }) => l.label)).toEqual(['To', 'En']);
+        expect(sent[1].links.map((l: { label: string }) => l.label)).toEqual(['Tre']);
+    });
+
+    it('leaves a removed section out of the payload', async () => {
+        get.mockResolvedValue(twoSections);
+        renderPage();
+        await screen.findByDisplayValue('Først');
+
+        await userEvent.click(within(sectionCard(1)).getByRole('button', { name: dict.removeSection }));
+        await userEvent.click(saveButton());
+
+        await waitFor(() => expect(save).toHaveBeenCalled());
+        expect(save.mock.calls[0][0].sections.map((s: { title: string }) => s.title)).toEqual(['Så']);
+    });
+
+    it('sends exactly title, text and links, with empty strings as null', async () => {
+        renderPage();
+        await screen.findByDisplayValue('Turmat laget i én panne.');
+
+        await userEvent.click(saveButton());
+
+        await waitFor(() => expect(save).toHaveBeenCalled());
+        expect(save).toHaveBeenCalledWith({
+            sections: [{ title: null, bodyMarkdown: 'Turmat laget i én panne.', links: [{ label: '@pyttogpanne', url: 'https://www.instagram.com/pyttogpanne/' }] }],
+        });
+    });
+
+    it('can save an empty list', async () => {
+        renderPage();
+        await screen.findByDisplayValue('Turmat laget i én panne.');
+
+        await userEvent.click(within(sectionCard(1)).getByRole('button', { name: dict.removeSection }));
+        await userEvent.click(saveButton());
+
+        await waitFor(() => expect(save).toHaveBeenCalledWith({ sections: [] }));
+    });
+
+    it('shows a 400 next to the url field and keeps all edits', async () => {
+        save.mockRejectedValueOnce(await refused());
+        renderPage();
+        const text = await screen.findByDisplayValue('Turmat laget i én panne.');
+        await userEvent.type(text, ' Mer.');
+        await userEvent.click(screen.getByRole('button', { name: dict.addSection }));
+
+        await userEvent.click(saveButton());
+
+        const url = within(sectionCard(1)).getByLabelText(dict.linkUrl);
+        await waitFor(() => expect(url).toHaveAccessibleDescription('Lenken må starte med https://.'));
+        expect(screen.getByDisplayValue('Turmat laget i én panne. Mer.')).toBeInTheDocument();
+        expect(sectionCard(2)).toBeInTheDocument();
+    });
+
+    it('says that the legal links and the company line are always shown', async () => {
+        renderPage();
+
+        expect(await screen.findByText(dict.alwaysShown)).toBeInTheDocument();
+    });
+});
