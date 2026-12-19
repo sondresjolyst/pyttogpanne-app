@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/sondresjolyst/pyttogpanne-app/compare/v1.1.9...v1.2.0) (2026-12-19)
+
+
+### Features
+
+* **about:** edit the Om Pyttogpanne screen in admin ([#149](https://github.com/sondresjolyst/pyttogpanne-app/issues/149)) ([245a193](https://github.com/sondresjolyst/pyttogpanne-app/commit/245a1935df4f18404719baf6304793c45a83d3a5))
+
 ## [1.1.9](https://github.com/sondresjolyst/pyttogpanne-app/compare/v1.1.8...v1.1.9) (2026-12-13)
 
 
