@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0](https://github.com/sondresjolyst/pyttogpanne-app/compare/v1.2.0...v1.3.0) (2026-12-19)
+
+
+### Features
+
+* **about:** add Om-siden card to the admin start page ([#152](https://github.com/sondresjolyst/pyttogpanne-app/issues/152)) ([01ed937](https://github.com/sondresjolyst/pyttogpanne-app/commit/01ed937aea466922ed661a8921f4e41efb6cdda3))
+
 ## [1.2.0](https://github.com/sondresjolyst/pyttogpanne-app/compare/v1.1.9...v1.2.0) (2026-12-19)
 
 
