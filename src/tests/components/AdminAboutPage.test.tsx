@@ -160,6 +160,50 @@ describe('admin about page', () => {
         expect(sectionCard(2)).toBeInTheDocument();
     });
 
+    it('clears a stale error when the sections are moved', async () => {
+        get.mockResolvedValue(twoSections);
+        save.mockRejectedValueOnce(await refused());
+        renderPage();
+        await screen.findByDisplayValue('Først');
+        await userEvent.click(saveButton());
+        const url = within(sectionCard(1)).getAllByLabelText(dict.linkUrl)[0];
+        await waitFor(() => expect(url).toHaveAccessibleDescription('Lenken må starte med https://.'));
+
+        await userEvent.click(within(sectionCard(1)).getByRole('button', { name: dict.moveSectionDown }));
+
+        for (const field of screen.getAllByLabelText(dict.linkUrl)) expect(field).not.toHaveAccessibleDescription('Lenken må starte med https://.');
+    });
+
+    it('clears only the edited field error', async () => {
+        save.mockRejectedValueOnce(await refused());
+        renderPage();
+        await screen.findByDisplayValue('Turmat laget i én panne.');
+        await userEvent.click(saveButton());
+        const url = within(sectionCard(1)).getByLabelText(dict.linkUrl);
+        await waitFor(() => expect(url).toHaveAccessibleDescription('Lenken må starte med https://.'));
+
+        await userEvent.type(url, 'x');
+
+        expect(url).not.toHaveAccessibleDescription('Lenken må starte med https://.');
+    });
+
+    it('disables adding a section at 20 and a link at 10', async () => {
+        get.mockResolvedValue({
+            sections: Array.from({ length: 20 }, (_, i) => ({
+                id: i + 1,
+                title: `S${i}`,
+                bodyMarkdown: null,
+                links: i === 0 ? Array.from({ length: 10 }, (_, j) => ({ id: 100 + j, label: `L${j}`, url: 'https://a.no/' })) : [],
+            })),
+        });
+        renderPage();
+        await screen.findByDisplayValue('S0');
+
+        expect(screen.getByRole('button', { name: dict.addSection })).toBeDisabled();
+        expect(within(sectionCard(1)).getByRole('button', { name: dict.addLink })).toBeDisabled();
+        expect(within(sectionCard(2)).getByRole('button', { name: dict.addLink })).toBeEnabled();
+    });
+
     it('says that the legal links and the company line are always shown', async () => {
         renderPage();
 

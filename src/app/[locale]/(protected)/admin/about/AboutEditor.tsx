@@ -33,6 +33,9 @@ const toInput = (sections: SectionRow[]): AboutInput => ({
     })),
 });
 
+const MAX_SECTIONS = 20;
+const MAX_LINKS = 10;
+
 const buttonClass = 'rounded-lg border border-gray-300 p-2 text-gray-600 hover:border-gray-400';
 const dangerClass = 'rounded-lg border border-gray-300 p-2 text-gray-600 hover:border-red-400 hover:text-red-600';
 const addClass = 'rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 hover:border-gray-400';
@@ -95,14 +98,33 @@ export default function AboutEditor() {
     // The API keys look like Sections[0].Links[1].Url. They are compared without case.
     const errorFor = (path: string) => errors[path.toLowerCase()]?.join(' ');
 
-    const patchSection = (index: number, patch: Partial<SectionRow>) =>
-        setSections(rows => rows && rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
+    // Errors are indexed by position, so a move, add or remove makes them stale.
+    const changeSections = (change: (rows: SectionRow[]) => SectionRow[]) => {
+        setErrors({});
+        setSections(rows => rows && change(rows));
+    };
+
+    const clearError = (path: string) =>
+        setErrors(current => {
+            const rest = { ...current };
+            delete rest[path.toLowerCase()];
+            return rest;
+        });
+
+    const patchSection = (index: number, field: 'title' | 'bodyMarkdown', value: string) => {
+        clearError(`sections[${index}].${field}`);
+        setSections(rows => rows && rows.map((row, i) => (i === index ? { ...row, [field]: value } : row)));
+    };
 
     const patchLinks = (index: number, change: (links: LinkRow[]) => LinkRow[]) =>
-        setSections(rows => rows && rows.map((row, i) => (i === index ? { ...row, links: change(row.links) } : row)));
+        changeSections(rows => rows.map((row, i) => (i === index ? { ...row, links: change(row.links) } : row)));
 
-    const patchLink = (index: number, linkKey: number, patch: Partial<LinkRow>) =>
-        patchLinks(index, links => links.map(link => (link.key === linkKey ? { ...link, ...patch } : link)));
+    const patchLink = (index: number, linkIndex: number, field: 'label' | 'url', value: string) => {
+        clearError(`sections[${index}].links[${linkIndex}].${field}`);
+        setSections(rows =>
+            rows && rows.map((row, i) => (i === index ? { ...row, links: row.links.map((link, j) => (j === linkIndex ? { ...link, [field]: value } : link)) } : row)),
+        );
+    };
 
     const onSave = async () => {
         setSaving(true);
@@ -139,13 +161,13 @@ export default function AboutEditor() {
                     <div className="flex items-center justify-between gap-2">
                         <h3 className="font-semibold text-gray-900">{`${text.section} ${index + 1}`}</h3>
                         <div className="flex gap-1">
-                            <button type="button" aria-label={text.moveSectionUp} onClick={() => setSections(rows => rows && move(rows, index, index - 1))} className={buttonClass}>
+                            <button type="button" aria-label={text.moveSectionUp} onClick={() => changeSections(rows => move(rows, index, index - 1))} className={buttonClass}>
                                 <ArrowUpIcon className="h-4 w-4" />
                             </button>
-                            <button type="button" aria-label={text.moveSectionDown} onClick={() => setSections(rows => rows && move(rows, index, index + 1))} className={buttonClass}>
+                            <button type="button" aria-label={text.moveSectionDown} onClick={() => changeSections(rows => move(rows, index, index + 1))} className={buttonClass}>
                                 <ArrowDownIcon className="h-4 w-4" />
                             </button>
-                            <button type="button" aria-label={text.removeSection} onClick={() => setSections(rows => rows && rows.filter((_, i) => i !== index))} className={dangerClass}>
+                            <button type="button" aria-label={text.removeSection} onClick={() => changeSections(rows => rows.filter((_, i) => i !== index))} className={dangerClass}>
                                 <TrashIcon className="h-4 w-4" />
                             </button>
                         </div>
@@ -156,14 +178,14 @@ export default function AboutEditor() {
                         label={text.sectionTitle}
                         value={section.title}
                         error={errorFor(`sections[${index}].title`)}
-                        onChange={e => patchSection(index, { title: e.target.value })}
+                        onChange={e => patchSection(index, 'title', e.target.value)}
                     />
                     <div>
                         <TextArea
                             label={text.body}
                             value={section.bodyMarkdown}
                             error={errorFor(`sections[${index}].bodyMarkdown`)}
-                            onChange={e => patchSection(index, { bodyMarkdown: e.target.value })}
+                            onChange={e => patchSection(index, 'bodyMarkdown', e.target.value)}
                         />
                         <p className="mt-1 text-xs text-gray-500">{text.bodyHint}</p>
                     </div>
@@ -176,13 +198,13 @@ export default function AboutEditor() {
                                     label={text.linkLabel}
                                     value={link.label}
                                     error={errorFor(`sections[${index}].links[${linkIndex}].label`)}
-                                    onChange={e => patchLink(index, link.key, { label: e.target.value })}
+                                    onChange={e => patchLink(index, linkIndex, 'label', e.target.value)}
                                 />
                                 <TextInput
                                     label={text.linkUrl}
                                     value={link.url}
                                     error={errorFor(`sections[${index}].links[${linkIndex}].url`)}
-                                    onChange={e => patchLink(index, link.key, { url: e.target.value })}
+                                    onChange={e => patchLink(index, linkIndex, 'url', e.target.value)}
                                 />
                                 <div className="flex gap-1 pb-1">
                                     <button type="button" aria-label={text.moveLinkUp} onClick={() => patchLinks(index, links => move(links, linkIndex, linkIndex - 1))} className={buttonClass}>
@@ -197,7 +219,7 @@ export default function AboutEditor() {
                                 </div>
                             </div>
                         ))}
-                        <button type="button" onClick={() => patchLinks(index, links => [...links, { key: key(), label: '', url: '' }])} className={addClass}>
+                        <button type="button" onClick={() => patchLinks(index, links => [...links, { key: key(), label: '', url: '' }])} disabled={section.links.length >= MAX_LINKS} className={`${addClass} disabled:opacity-50`}>
                             {text.addLink}
                         </button>
                     </div>
@@ -205,7 +227,7 @@ export default function AboutEditor() {
             ))}
 
             <div className="flex flex-wrap items-center gap-3">
-                <button type="button" onClick={() => setSections(rows => rows && [...rows, { key: key(), title: '', bodyMarkdown: '', links: [] }])} className={addClass}>
+                <button type="button" onClick={() => changeSections(rows => [...rows, { key: key(), title: '', bodyMarkdown: '', links: [] }])} disabled={sections.length >= MAX_SECTIONS} className={`${addClass} disabled:opacity-50`}>
                     {text.addSection}
                 </button>
                 <button type="button" onClick={onSave} disabled={saving} className="rounded-lg bg-gray-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">
