@@ -6,6 +6,7 @@ const api = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn() }));
 vi.mock('@/services/axiosInstance', () => ({ default: api }));
 
 const page: AboutPage = {
+    intro: 'Turmat laget i én panne.',
     sections: [{ id: 1, title: null, bodyMarkdown: 'Turmat laget i én panne.', links: [{ id: 2, label: '@pyttogpanne', url: 'https://www.instagram.com/pyttogpanne/' }] }],
 };
 
