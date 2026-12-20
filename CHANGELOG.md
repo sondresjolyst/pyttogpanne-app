@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.3.1](https://github.com/sondresjolyst/pyttogpanne-app/compare/v1.3.0...v1.3.1) (2026-12-20)
+
+
+### Dependencies
+
+* **npm:** update @sjolystinnovation/app-kit from 1.11.0 to 1.12.0 ([80a16fb](https://github.com/sondresjolyst/pyttogpanne-app/commit/80a16fb23027091fa0ffea7c7a96be108bfcfb5b))
+* **npm:** update next from 16.5.0 to 16.5.1 ([49f4ba8](https://github.com/sondresjolyst/pyttogpanne-app/commit/49f4ba83c4f5f958ca08fbba804fa99b7566b96b))
+
 ## [1.3.0](https://github.com/sondresjolyst/pyttogpanne-app/compare/v1.2.0...v1.3.0) (2026-12-19)
 
 
