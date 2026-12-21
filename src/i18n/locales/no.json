@@ -33,7 +33,16 @@
     "terms": "Vilkår",
     "privacy": "Personvern",
     "cookies": "Informasjonskapsler",
-    "operatedBy": "Drives av"
+    "operatedBy": "Drives av",
+    "contact": "Kontakt"
+  },
+  "contact": {
+    "title": "Kontakt",
+    "intro": "Har du spørsmål om Pyttogpanne-appen? Send oss en e-post.",
+    "email": "E-post",
+    "company": "Selskap",
+    "address": "Adresse",
+    "website": "Nettside"
   },
   "recipes": {
     "servings": "Porsjoner",

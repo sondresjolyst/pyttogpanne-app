@@ -32,6 +32,15 @@ describe('sitemap', () => {
         }
     });
 
+    it('lists the contact page in every locale', async () => {
+        mockApi({});
+        const listed = urls(await sitemap());
+
+        for (const locale of LOCALES) {
+            expect(listed).toContain(`${COMPANY.url}/${locale}/kontakt`);
+        }
+    });
+
     it('leaves the admin pages out, since they are behind a login', async () => {
         mockApi({});
         const listed = urls(await sitemap());
