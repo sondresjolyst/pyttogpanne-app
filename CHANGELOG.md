@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.0](https://github.com/sondresjolyst/pyttogpanne-app/compare/v1.3.1...v1.4.0) (2026-12-21)
+
+
+### Features
+
+* **contact:** public contact page ([#159](https://github.com/sondresjolyst/pyttogpanne-app/issues/159)) ([43df30e](https://github.com/sondresjolyst/pyttogpanne-app/commit/43df30e4b79a1fd33020bfa0a8e2084b7f25bea3))
+
 ## [1.3.1](https://github.com/sondresjolyst/pyttogpanne-app/compare/v1.3.0...v1.3.1) (2026-12-20)
 
 
