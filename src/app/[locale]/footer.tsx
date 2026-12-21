@@ -27,6 +27,7 @@ export default function Footer({ company }: { company: CompanyInfo }) {
                     <Link href={href('/terms')} className="hover:text-gray-900">{dict.footer.terms}</Link>
                     <Link href={href('/privacy')} className="hover:text-gray-900">{dict.footer.privacy}</Link>
                     <Link href={href('/cookies')} className="hover:text-gray-900">{dict.footer.cookies}</Link>
+                    <Link href={href('/kontakt')} className="hover:text-gray-900">{dict.footer.contact}</Link>
                     {status !== 'authenticated' && (
                         <Link href={href('/login')} className="hover:text-gray-900">{dict.nav.signIn}</Link>
                     )}
