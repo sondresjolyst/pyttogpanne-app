@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.4.1](https://github.com/sondresjolyst/pyttogpanne-app/compare/v1.4.0...v1.4.1) (2026-12-28)
+
+
+### Dependencies
+
+* **docker:** update node from 26.15.0-slim to 26.15.1-slim ([9a1cfa5](https://github.com/sondresjolyst/pyttogpanne-app/commit/9a1cfa5b42b0f3b256eefa87c86b51d2cd9ea13a))
+* **npm:** update @sjolystinnovation/app-kit from 1.12.0 to 1.15.0 ([3d55bcb](https://github.com/sondresjolyst/pyttogpanne-app/commit/3d55bcbd15e4237ddc65fe3a542f7283deaec45a))
+* **npm:** update next from 16.5.1 to 16.5.3 ([6890a85](https://github.com/sondresjolyst/pyttogpanne-app/commit/6890a85eb7f2a876628fbd82581f2ece98e88d8c))
+
 ## [1.4.0](https://github.com/sondresjolyst/pyttogpanne-app/compare/v1.3.1...v1.4.0) (2026-12-21)
 
 
